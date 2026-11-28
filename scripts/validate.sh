@@ -33,7 +33,7 @@ TOTAL=0
 PASSED=0
 FAILED=0
 
-for file in "$OUTPUT_DIR"/short_*.mp4; do
+for file in "$OUTPUT_DIR"/*short_*.mp4; do
     [ -f "$file" ] || continue
     TOTAL=$((TOTAL + 1))
     ISSUES=()
@@ -112,7 +112,7 @@ for file in "$OUTPUT_DIR"/short_*.mp4; do
 done
 
 if [ $TOTAL -eq 0 ]; then
-    echo '{"pass":false,"error":"No short_*.mp4 files found in output directory"}'
+    echo '{"pass":false,"error":"No *short_*.mp4 files found in output directory"}'
     exit 1
 fi
 

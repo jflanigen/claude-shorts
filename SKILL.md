@@ -121,7 +121,7 @@ Show a table:
 Then use AskUserQuestion for: which segments (all / numbers / re-analyze) and caption
 style (`bounce`, `bold`, `clean`). **Do not ask about platform**: always export with
 `--platform instagram` (Reels settings, 4.5 Mbps). The user posts to TikTok and Reels
-only, and the same `short_NN_ig.mp4` file is used for both. Only export `youtube`,
+only, and the same `MM-DD_short_NN_ig.mp4` file is used for both. Only export `youtube`,
 `tiktok` or `all` if the user explicitly asks. Only ask about overlays (hook text /
 progress bar) if the user previously showed interest.
 
@@ -182,14 +182,23 @@ shows no progress after the bundle step and CPU is 0%, the browser setup stalled
 `ensure_browser.sh` and restart.
 
 ### Step 9: EXPORT
+Input recordings are named `MM-DD_HH_MM.mp4`. Take the date from the input filename and
+use it as the output prefix (fall back to `date +%m-%d` if the name has no date):
 ```bash
+DATE_PREFIX=$(basename "INPUT_FILE" | grep -oE '^[0-9]{2}-[0-9]{2}' || date +%m-%d)
 bash "$SHORTS_ROOT/scripts/export.sh" --input-dir $SHORTS_TMP/render/ \
-    --platform PLATFORM --output-dir ./shorts/
+    --platform PLATFORM --output-dir ./shorts/ --prefix "$DATE_PREFIX"
 bash "$SHORTS_ROOT/scripts/validate.sh" --output-dir ./shorts/
 ```
-Final files land in `./shorts/` (relative to the directory you run from) as
-`short_NN_ig.mp4` by default (post it to both Reels and TikTok). Other platforms, if
-explicitly requested, produce `_yt` / `_tt` variants.
+Final files land flat in `./shorts/` (no per-recording subfolders) as
+`MM-DD_short_NN_ig.mp4`, e.g. `11-28_short_01_ig.mp4` (post it to both Reels and TikTok).
+Other platforms, if explicitly requested, produce `_yt` / `_tt` variants.
+
+**Collision handling:** `export.sh` finds the highest `MM-DD_short_NN` already in
+`./shorts/` for that date and numbers the new batch after it. A second recording from the
+same day continues at `11-28_short_04`, `05`, ... and never overwrites earlier files.
+Report the final names in the summary table. Legacy un-dated `short_NN_ig.mp4` files are
+left alone.
 
 - **YouTube Shorts**: H.264 High 4.2, 12 Mbps, AAC 192k
 - **TikTok**: H.264, CRF 18, slow preset, AAC 128k

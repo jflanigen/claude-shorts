@@ -1,18 +1,24 @@
 #!/usr/bin/env bash
 # Platform-specific FFmpeg encoding for exported shorts
-# Usage: bash scripts/export.sh --input-dir DIR --platform PLATFORM --output-dir DIR
+# Usage: bash scripts/export.sh --input-dir DIR --platform PLATFORM --output-dir DIR [--prefix MM-DD]
+#
+# With --prefix 11-28, files are named 11-28_short_NN_<suffix>.mp4. NN continues after the
+# highest 11-28_short_NN already in the output dir, so a second recording from the same day
+# never collides with (or overwrites) the first batch.
 set -euo pipefail
 
 INPUT_DIR=""
 PLATFORM="all"
 OUTPUT_DIR="./shorts"
 FORCE="false"
+PREFIX=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --input-dir) INPUT_DIR="$2"; shift 2 ;;
         --platform) PLATFORM="$2"; shift 2 ;;
         --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
+        --prefix) PREFIX="$2"; shift 2 ;;
         --force) FORCE="true"; shift ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
@@ -106,6 +112,19 @@ encode_instagram() {
     fi
 }
 
+# Numbering: continue after the highest existing NN for this prefix (any platform suffix).
+NAME_BASE="short"
+[ -n "$PREFIX" ] && NAME_BASE="${PREFIX}_short"
+OFFSET=0
+if [ -n "$PREFIX" ]; then
+    for existing in "$OUTPUT_DIR"/"${PREFIX}"_short_[0-9]*.mp4; do
+        [ -f "$existing" ] || continue
+        n=$(basename "$existing" | sed -E "s/^${PREFIX}_short_([0-9]+).*/\\1/")
+        n=$((10#$n))
+        [ "$n" -gt "$OFFSET" ] && OFFSET=$n
+    done
+fi
+
 # Process each rendered short
 RESULTS=()
 COUNT=0
@@ -116,6 +135,9 @@ for input_file in "$INPUT_DIR"/short_*.mp4; do
 
     base=$(basename "$input_file" .mp4)
     num="${base#short_}"
+    if [ -n "$PREFIX" ]; then
+        num=$(printf "%02d" $((OFFSET + COUNT)))
+    fi
 
     platforms=()
     if [ "$PLATFORM" = "all" ]; then
@@ -132,7 +154,7 @@ for input_file in "$INPUT_DIR"/short_*.mp4; do
             *) echo "Unknown platform: $plat" >&2; continue ;;
         esac
 
-        output_file="$OUTPUT_DIR/short_${num}${suffix}.mp4"
+        output_file="$OUTPUT_DIR/${NAME_BASE}_${num}${suffix}.mp4"
 
         # Skip if output already exists (use --force to overwrite)
         if [ -f "$output_file" ] && [ "$FORCE" != "true" ]; then
