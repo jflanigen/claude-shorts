@@ -9,6 +9,11 @@ Standalone interactive shortform video creator. Extracts viral-ready short clips
 - **Remotion** renders 1080x1920 vertical video with animated captions (single-pass)
 - **FFmpeg** extracts audio, cuts segments (stream copy), and does platform-specific export encoding
 
+Long-form (YouTube) mode: only on an explicit YouTube / long-form request, the skill also
+builds a 1920x1080 "Road to 2000" episode (`scripts/longform_*.py`,
+`remotion/render_longform.mjs`, `remotion/src/longform/`). See README → "Long-form mode".
+Tests: `python -m pytest -q tests/` (after `pip install -r requirements-dev.txt`).
+
 ## Key Commands
 
 ```bash

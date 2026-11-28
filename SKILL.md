@@ -6,7 +6,9 @@ description: >
   (1080x1920). Transcribes with faster-whisper, Claude scores and presents candidate
   moments interactively, user picks and adjusts, Remotion overlays animated captions
   without changing the frame, FFmpeg exports platform-optimized files (YouTube Shorts,
-  TikTok, Instagram Reels).
+  TikTok, Instagram Reels). Only when the user explicitly asks for a YouTube video /
+  long-form video, it also builds a 1920x1080 "Road to 2000" long-form episode of the
+  whole session (games detected automatically, title cards, neon background, outro).
   Use when user says "shorts", "short clips", "shortform", "extract clips",
   "tiktok from video", "reels from video", "vertical clips", or "create shorts".
 allowed-tools:
@@ -21,6 +23,8 @@ allowed-tools:
 # shorts — Chess Shortform Clip Extractor
 
 You extract the best moments from a long chess recording and turn them into shorts.
+When (and only when) the user explicitly asks for a YouTube / long-form video, you also
+build the long-form episode; see **Long-form mode (YouTube)** below.
 
 ## Assumptions about the input (do not re-ask these)
 
@@ -118,6 +122,9 @@ Show a table:
 ```
 | # | Time          | Dur | Score | Why |
 ```
+**Long-form mode:** if it is active, run long-form steps L1–L2 before this step and put
+the game-boundaries confirmation into the same AskUserQuestion (see below).
+
 Then use AskUserQuestion for: which segments (all / numbers / re-analyze) and caption
 style (`bounce`, `bold`, `clean`). **Do not ask about platform**: always export with
 `--platform instagram` (Reels settings, 4.5 Mbps). The user posts to TikTok and Reels
@@ -209,6 +216,104 @@ left alone.
 Show a summary table (file, platform, duration, size). Validation checks playable,
 1080x1920, audio present, size, H.264, and duration 3-90s. Re-export anything that fails.
 
+## Long-form mode (YouTube)
+
+**Trigger:** run this only when the user's request explicitly mentions a YouTube video,
+a long-form video, a full episode or "for YouTube" (as opposed to only shorts / reels /
+TikTok / YouTube *Shorts*). Without that, never run any long-form step. With it, run the
+shared steps once (preflight, transcribe), the normal shorts flow, **and** steps L1–L6.
+If the request is long-form only, skip the shorts steps 2–9 but still run preflight.
+
+The recording layout is fixed (chess.com window on top, face cam below, 60 fps, OBS audio
+tracks: `0:a:0` full mix, `0:a:1` mic, `0:a:2` game sounds). Output is 1920x1080 60 fps:
+game on the left, the full face cam on the right, Elo meter above the cam, socials below,
+a 3 s title card before each game and a 15 s outro. No captions on the long-form.
+
+```bash
+LF="$SHORTS_TMP/longform"; mkdir -p "$LF"
+LONG_ROOT="${SHORTS_LONG:-/Users/jfl/Documents/!content/!long/road-to-2k}"
+```
+
+### L1: DETECT (~40 s per 6 min of source)
+```bash
+python3 "$SHORTS_ROOT/scripts/longform_detect.py" INPUT_FILE --out "$LF" 2> "$LF/detect.log"
+```
+Finds each game (starting position + a lit clock), its result popup, move events and
+speech (Silero VAD on the mic track). Writes `games.json`, `events.json` and
+`review/game_N_start.png` (top bar with the opponent's full clock, bottom bar with the
+user's `bink425 (ELO)`), `review/game_N_end.png` (the result popup) and
+`review/contact.png` (a thumbnail every 8 s). Use `--mic-stream N` if the JSON warns
+that the mic track is silent. If **no games** are found, tell the user and offer manual
+timestamps (`game 1: M:SS-M:SS`, see L2).
+
+### L2: READ + CONFIRM (Claude)
+Read every `review/game_N_start.png` and `review/game_N_end.png` and fill the null
+fields of each game in `$LF/games.json`, then write the file back:
+- `time_control`: the opponent's (top) clock in the start image, e.g. `"1:00"`.
+- `elo_before`: the number in parentheses after `bink425` (bottom bar).
+- `result`: `"win"` / `"loss"` / `"draw"`. "You Won!" is a win. "White Won" / "Black Won"
+  is a win only if the user played that colour. The user's colour: in the start image's
+  top half (taken 0.1 s after the start, White to move) a **white/lit top clock** means
+  the opponent is White, so the user is Black; a dark top clock means the user is White.
+  "Draw" (any reason) is a draw.
+- `result_detail`: the line under the result ("on time", "by checkmate", ...).
+- `elo_after`: the big rating number on the popup (the user's post-game rating).
+- `aborted`: `true` if the popup says "Game Aborted", else `false`. A game with fewer
+  than 4 move events is treated as aborted unless you set `false`.
+If a game has no end image (`popup` is null, e.g. the recording ends mid-game), use
+`elo_after = null` and leave the result as best you can tell, noting it to the user.
+
+Then show one table:
+```
+| Game | Start | End popup | Type | Elo before → after | Result |
+```
+(Type from the time control: < 3:00 bullet, < 10:00 blitz, else rapid.) Ask for
+confirmation **in the same AskUserQuestion as the shorts segment question** (Step 4),
+options "Looks right" / "I'll give timestamps". Overrides are typed as
+`game 2: 2:27-3:54` (M:SS or seconds): the start replaces the detected start and the end
+is treated as the popup time (the speech-extension rule still applies). A game number
+past the last detected game adds a manual game (fill its Claude fields too).
+
+### L3: PLAN
+```bash
+python3 "$SHORTS_ROOT/scripts/longform_plan.py" --games "$LF/games.json" \
+    --events "$LF/events.json" --input INPUT_FILE --long-root "$LONG_ROOT" \
+    [--override "game 2: 2:27-3:54" ...]
+```
+Each game runs from its start until 0.1 s before the result popup, or, if the user is
+talking at the popup (or starts within 2 s), until they finish (max 30 s past the popup).
+Inside a game, stretches > 10 s with no speech and no board movement are cut (1 s kept on
+each side). Writes `$LF/timeline.json` with the output path
+`<LONG_ROOT>/<bullet|blitz|rapid>/MM-DD_<type>_NN.mp4`, the episode number, chapters and
+the description. Report its warnings (mixed game types, dropped games, missing Elo).
+
+### L4: RENDER ASSETS (Remotion, ~1 min)
+```bash
+node "$SHORTS_ROOT/remotion/render_longform.mjs" --timeline "$LF/timeline.json" \
+    --out-dir "$LF/assets" > "$LF/render_longform.log" 2>&1 &
+```
+Renders `bg_game_N.png`, `title_N.mp4` and `outro.mp4`. Watch the log; the same browser
+fix as Step 8 applies if it stalls.
+
+### L5: COMPOSE + ENCODE (~5-10 min per 6 min of source, run in background)
+```bash
+python3 "$SHORTS_ROOT/scripts/longform_compose.py" --timeline "$LF/timeline.json" \
+    --assets "$LF/assets" --input INPUT_FILE \
+    > "$LF/compose.json" 2> "$LF/compose.log" &
+```
+Crops the game and face cam out of the vertical source onto the background, adds the
+title cards and outro, concatenates, encodes for YouTube (1080p60 H.264 High ~12 Mbps,
+AAC 384k, -14 LUFS), validates with ffprobe and writes the `.txt` (title suggestion,
+chapters, socials) next to the MP4. `--encoder videotoolbox` is faster (falls back to
+x264 if validation fails); the default `x264` is the safe choice. Exit code non-zero =
+failure; the JSON holds the last ffmpeg error lines.
+
+### L6: REPORT
+Summarize: long-form path, duration and size, series type, episode, chapters and the
+`.txt` path. Then `rm -rf "$LF"` (2-3 GB of intermediates) unless the user wants to
+re-run. Remind the user to add end-screen elements on the outro (its right half is
+intentionally empty).
+
 ## Important Rules
 
 1. **Always run preflight** before processing.
@@ -219,6 +324,8 @@ Show a summary table (file, platform, duration, size). Validation checks playabl
 6. **Report errors and suggest fixes**; offer to delete `$SHORTS_TMP/` after export.
 7. **Respect the user's choices**: on "re-analyze", go back to Step 3.
 8. Load `references/caption-styles.md` only for style questions.
+9. **Long-form only on an explicit YouTube / long-form request.** Never run L1–L6 for a
+   plain shorts request. Never write test renders into `~/Documents`.
 
 ## Caption Styles
 
@@ -243,6 +350,10 @@ head and the wall), so the face stays visible. The position is one constant,
 | Temp directory | `/tmp/claude-shorts/` | `SHORTS_TMP` env var |
 | Export platform | `instagram` (used for both Reels and TikTok) | `--platform` |
 | Browser binary | auto-detected under `.remotion/` | `REMOTION_BROWSER_EXECUTABLE` |
+| Shorts output dir | `/Users/jfl/Documents/!content/!reels` | `SHORTS_OUT` env var |
+| Long-form output root | `/Users/jfl/Documents/!content/!long/road-to-2k` | `--long-root` / `SHORTS_LONG` |
+| Long-form encoder | `x264` | `--encoder x264\|videotoolbox` |
+| Long-form mic track | audio stream 1 | `--mic-stream N` |
 
 ## Error Recovery
 
