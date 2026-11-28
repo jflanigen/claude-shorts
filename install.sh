@@ -31,12 +31,16 @@ for f in "$SCRIPT_DIR"/references/*.md; do
 done
 
 # Copy Remotion project (excluding node_modules)
+PKG_CHANGED="false"
+if ! cmp -s "$SCRIPT_DIR/remotion/package.json" "$SKILL_DIR/remotion/package.json"; then
+    PKG_CHANGED="true"
+fi
 rsync -a --exclude='node_modules' --exclude='.remotion' \
     "$SCRIPT_DIR/remotion/" "$SKILL_DIR/remotion/"
 
 # The skill runs from $SKILL_DIR, so Remotion's dependencies must be installed there
 # (preflight checks $SKILL_DIR/remotion/node_modules).
-if [ ! -d "$SKILL_DIR/remotion/node_modules" ]; then
+if [ ! -d "$SKILL_DIR/remotion/node_modules" ] || [ "$PKG_CHANGED" = "true" ]; then
     echo "Installing Remotion dependencies into $SKILL_DIR/remotion ..."
     (cd "$SKILL_DIR/remotion" && npm install --silent 2>&1 | tail -1)
 fi

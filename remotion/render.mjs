@@ -23,6 +23,7 @@
  * calculateMetadata (dynamic duration per segment).
  */
 import { bundle } from "@remotion/bundler";
+import { findLocalBrowser } from "./browser.mjs";
 import { renderMedia, selectComposition, openBrowser } from "@remotion/renderer";
 import path from "path";
 import fs from "fs";
@@ -31,48 +32,6 @@ import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-/** Find a previously downloaded chrome-headless-shell binary, or null. */
-function findLocalBrowser() {
-  if (process.env.REMOTION_BROWSER_EXECUTABLE) {
-    return process.env.REMOTION_BROWSER_EXECUTABLE;
-  }
-  const roots = [
-    path.join(__dirname, ".remotion"),
-    path.join(__dirname, "node_modules", ".remotion"),
-    path.join(__dirname, "..", ".remotion"),
-    path.join(process.cwd(), ".remotion"),
-  ];
-  const walk = (dir, depth) => {
-    if (depth > 6) return null;
-    let entries;
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return null;
-    }
-    for (const e of entries) {
-      const p = path.join(dir, e.name);
-      if (e.isFile() && e.name === "chrome-headless-shell") {
-        try {
-          fs.accessSync(p, fs.constants.X_OK);
-          return p;
-        } catch {
-          /* not executable, keep looking */
-        }
-      } else if (e.isDirectory()) {
-        const found = walk(p, depth + 1);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
-  for (const r of roots) {
-    const found = walk(r, 0);
-    if (found) return found;
-  }
-  return null;
-}
 
 function parseArgs() {
   const args = process.argv.slice(2);

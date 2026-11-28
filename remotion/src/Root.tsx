@@ -1,6 +1,10 @@
 import { Composition } from "remotion";
 import { ShortVideo } from "./ShortVideo";
 import { ShortVideoPropsSchema } from "./types";
+import { Background, BackgroundPropsSchema } from "./longform/Background";
+import { TitleCard, TitleCardPropsSchema } from "./longform/TitleCard";
+import { Outro, OutroPropsSchema } from "./longform/Outro";
+import { FPS as LF_FPS, H as LF_H, OUTRO_SECONDS, TITLE_SECONDS, W as LF_W } from "./longform/theme";
 
 export const Root: React.FC = () => {
   return (
@@ -35,6 +39,37 @@ export const Root: React.FC = () => {
             height: 1920,
           };
         }}
+      />
+      {/* Long-form (YouTube) mode assets */}
+      <Composition
+        id="LongformBackground"
+        component={Background}
+        width={LF_W}
+        height={LF_H}
+        fps={LF_FPS}
+        durationInFrames={1}
+        schema={BackgroundPropsSchema}
+        defaultProps={{ elo: 1564 }}
+      />
+      <Composition
+        id="LongformTitle"
+        component={TitleCard}
+        width={LF_W}
+        height={LF_H}
+        fps={LF_FPS}
+        durationInFrames={Math.round(TITLE_SECONDS * LF_FPS)}
+        schema={TitleCardPropsSchema}
+        defaultProps={{ seriesType: "bullet" as const, gameIndex: 1, elo: 1564 }}
+      />
+      <Composition
+        id="LongformOutro"
+        component={Outro}
+        width={LF_W}
+        height={LF_H}
+        fps={LF_FPS}
+        durationInFrames={Math.round(OUTRO_SECONDS * LF_FPS)}
+        schema={OutroPropsSchema}
+        defaultProps={{ elo: 1562 }}
       />
     </>
   );
