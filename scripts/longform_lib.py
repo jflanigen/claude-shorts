@@ -26,7 +26,8 @@ TOP_CLOCK = (830, 82, 200, 56)
 BOTTOM_CLOCK = (830, 1160, 200, 56)
 TOP_BAR = (40, 60, 1020, 90)
 BOTTOM_BAR = (40, 1145, 1020, 85)
-POPUP_CROP = (200, 300, 700, 600)
+POPUP_CROP = (200, 255, 700, 660)      # plan said (200,300,700,600); taller so the result title fits
+POPUP_REVIEW_DELAY = 2.5                # plan said +1.0 s; the rating counter is still animating then
 CAM_CROP = (0, 1248, 1080, 608)
 
 # --------------------------------------------------------------------------------------

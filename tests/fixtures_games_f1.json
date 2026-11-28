@@ -4,15 +4,15 @@
   "date_prefix": "11-28",
   "mic_stream": 1,
   "games": [
-    {"n": 1, "start": 4.17, "popup": 142.40, "move_events": null,
+    {"n": 1, "start": 4.17, "popup": 142.40, "move_events": 100,
      "review_start_png": "review/game_1_start.png", "review_end_png": "review/game_1_end.png",
      "time_control": "1:00", "elo_before": 1564, "result": "loss", "result_detail": "on time",
      "elo_after": 1554, "aborted": false},
-    {"n": 2, "start": 147.72, "popup": 234.50, "move_events": null,
+    {"n": 2, "start": 147.72, "popup": 234.50, "move_events": 66,
      "review_start_png": "review/game_2_start.png", "review_end_png": "review/game_2_end.png",
      "time_control": "1:00", "elo_before": 1554, "result": "draw", "result_detail": "by repetition",
      "elo_after": 1554, "aborted": false},
-    {"n": 3, "start": 243.25, "popup": 373.10, "move_events": null,
+    {"n": 3, "start": 243.25, "popup": 373.10, "move_events": 91,
      "review_start_png": "review/game_3_start.png", "review_end_png": "review/game_3_end.png",
      "time_control": "1:00", "elo_before": 1554, "result": "win", "result_detail": "by checkmate",
      "elo_after": 1562, "aborted": false}
