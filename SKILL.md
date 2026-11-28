@@ -185,13 +185,13 @@ shows no progress after the bundle step and CPU is 0%, the browser setup stalled
 Input recordings are named `MM-DD_HH_MM.mp4`. Take the date from the input filename and
 use it as the output prefix (fall back to `date +%m-%d` if the name has no date):
 ```bash
-SHORTS_OUT="${SHORTS_OUT:-/Users/jfl/Documents/!reels}"; mkdir -p "$SHORTS_OUT"
+SHORTS_OUT="${SHORTS_OUT:-/Users/jfl/Documents/!content/!reels}"; mkdir -p "$SHORTS_OUT"
 DATE_PREFIX=$(basename "INPUT_FILE" | grep -oE '^[0-9]{2}-[0-9]{2}' || date +%m-%d)
 bash "$SHORTS_ROOT/scripts/export.sh" --input-dir $SHORTS_TMP/render/ \
     --platform PLATFORM --output-dir "$SHORTS_OUT" --prefix "$DATE_PREFIX"
 bash "$SHORTS_ROOT/scripts/validate.sh" --output-dir "$SHORTS_OUT"
 ```
-Final files land flat in `$SHORTS_OUT` (`/Users/jfl/Documents/!reels`, synced to iCloud; no per-recording subfolders) as
+Final files land flat in `$SHORTS_OUT` (`/Users/jfl/Documents/!content/!reels`, synced to iCloud; no per-recording subfolders) as
 `MM-DD_short_NN_ig.mp4`, e.g. `11-28_short_01_ig.mp4` (post it to both Reels and TikTok).
 Other platforms, if explicitly requested, produce `_yt` / `_tt` variants.
 

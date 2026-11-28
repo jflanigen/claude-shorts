@@ -40,3 +40,10 @@ Thumbs.db
 # Temporary / intermediate files
 *.wav
 *.tmp
+
+# Never commit recording-derived media (fixtures show the user's face/home)
+tests/fixtures/*.mp4
+tests/**/*.png
+tests/**/*.mp4
+tests/**/*.wav
+review/
