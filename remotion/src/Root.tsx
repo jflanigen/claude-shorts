@@ -25,11 +25,12 @@ export const Root: React.FC = () => {
           hookLine2: "",
           showProgressBar: true,
           durationInSeconds: 30,
+          fps: 30,
         }}
         calculateMetadata={({ props }) => {
           return {
-            durationInFrames: Math.ceil(props.durationInSeconds * 30),
-            fps: 30,
+            durationInFrames: Math.ceil(props.durationInSeconds * props.fps),
+            fps: props.fps,
             width: 1080,
             height: 1920,
           };

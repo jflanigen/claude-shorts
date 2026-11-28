@@ -27,6 +27,7 @@ import { renderMedia, selectComposition, openBrowser } from "@remotion/renderer"
 import path from "path";
 import fs from "fs";
 import http from "http";
+import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -208,6 +209,16 @@ async function main() {
 
       const durationInSeconds = seg.end - seg.start;
 
+      // Match the source frame rate (capped at 60) so motion stays as smooth as the recording
+      let fps = 30;
+      try {
+        const [n, d] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0",
+          "-show_entries", "stream=avg_frame_rate", "-of", "csv=p=0", path.join(clipsDir, clipName)])
+          .toString().trim().split("/").map(Number);
+        const probed = Math.round(n / (d || 1));
+        if (probed >= 1) fps = Math.min(60, probed);
+      } catch (e) { /* keep 30 */ }
+
       const inputProps = {
         clipSrc: `${clipBaseUrl}/${clipName}`,
         sourceWidth: srcW,
@@ -220,6 +231,7 @@ async function main() {
         hookLine2: seg.hook_line2 || "",
         showProgressBar: args["progress-bar"] !== "false",
         durationInSeconds,
+        fps,
       };
 
       console.log(JSON.stringify({

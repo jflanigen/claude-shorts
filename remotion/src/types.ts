@@ -39,6 +39,7 @@ export const ShortVideoPropsSchema = z.object({
   hookLine2: z.string().optional().default(""),
   showProgressBar: z.boolean().optional().default(true),
   durationInSeconds: z.number(),
+  fps: z.number().optional().default(30),
 });
 
 export type ShortVideoProps = z.infer<typeof ShortVideoPropsSchema>;
