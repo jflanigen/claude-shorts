@@ -5,7 +5,7 @@
 set -euo pipefail
 
 INPUT="${1:-}"
-OUTPUT_DIR="${2:-./shorts}"
+OUTPUT_DIR="${2:-${SHORTS_OUT:-/Users/jfl/Documents/!reels}}"
 
 if [ -z "$INPUT" ]; then
     echo '{"pass":false,"error":"Usage: preflight.sh <input_file> [output_dir]"}'

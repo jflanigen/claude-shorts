@@ -9,7 +9,7 @@ set -euo pipefail
 
 INPUT_DIR=""
 PLATFORM="all"
-OUTPUT_DIR="./shorts"
+OUTPUT_DIR="${SHORTS_OUT:-/Users/jfl/Documents/!reels}"
 FORCE="false"
 PREFIX=""
 
