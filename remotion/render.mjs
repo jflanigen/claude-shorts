@@ -13,6 +13,11 @@
  *     --style bold \
  *     --clips-dir /tmp/claude-shorts/clips/ \
  *     --output-dir /tmp/claude-shorts/render/
+ *     [--progress-bar false]   # omit the bottom progress bar overlay
+ *
+ * Browser: uses $REMOTION_BROWSER_EXECUTABLE if set, else a Chrome Headless
+ * Shell found under .remotion/ (see scripts/ensure_browser.sh), else lets
+ * Remotion download one.
  *
  * IMPORTANT: Uses selectComposition() before renderMedia() to resolve
  * calculateMetadata (dynamic duration per segment).
@@ -25,6 +30,48 @@ import http from "http";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/** Find a previously downloaded chrome-headless-shell binary, or null. */
+function findLocalBrowser() {
+  if (process.env.REMOTION_BROWSER_EXECUTABLE) {
+    return process.env.REMOTION_BROWSER_EXECUTABLE;
+  }
+  const roots = [
+    path.join(__dirname, ".remotion"),
+    path.join(__dirname, "node_modules", ".remotion"),
+    path.join(__dirname, "..", ".remotion"),
+    path.join(process.cwd(), ".remotion"),
+  ];
+  const walk = (dir, depth) => {
+    if (depth > 6) return null;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return null;
+    }
+    for (const e of entries) {
+      const p = path.join(dir, e.name);
+      if (e.isFile() && e.name === "chrome-headless-shell") {
+        try {
+          fs.accessSync(p, fs.constants.X_OK);
+          return p;
+        } catch {
+          /* not executable, keep looking */
+        }
+      } else if (e.isDirectory()) {
+        const found = walk(p, depth + 1);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  for (const r of roots) {
+    const found = walk(r, 0);
+    if (found) return found;
+  }
+  return null;
+}
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -95,7 +142,28 @@ async function main() {
   console.log(JSON.stringify({ action: "bundle", status: "complete", time_sec: bundleTime }));
 
   // Open shared browser instance
-  const browser = await openBrowser("chrome");
+  // Remotion's first-run browser download can hang silently while extracting,
+  // so fail loudly with a fix instead of sitting at 0% CPU forever.
+  const browserExecutable = findLocalBrowser();
+  const BROWSER_TIMEOUT_MS = browserExecutable ? 60_000 : 300_000;
+  const browser = await Promise.race([
+    openBrowser("chrome", { browserExecutable }),
+    new Promise((_, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            new Error(
+              "Timed out opening the browser (Remotion's browser download/extraction may have stalled). " +
+                "Run: bash scripts/ensure_browser.sh   then re-run the render."
+            )
+          ),
+        BROWSER_TIMEOUT_MS
+      )
+    ),
+  ]).catch((err) => {
+    console.error(JSON.stringify({ error: String(err.message || err) }));
+    process.exit(1);
+  });
 
   const results = [];
 
@@ -150,7 +218,7 @@ async function main() {
         captionStyle: style,
         hookLine1: seg.hook_line1 || "",
         hookLine2: seg.hook_line2 || "",
-        showProgressBar: true,
+        showProgressBar: args["progress-bar"] !== "false",
         durationInSeconds,
       };
 

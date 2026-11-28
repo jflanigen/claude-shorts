@@ -1,4 +1,10 @@
 faster-whisper>=1.0.0
-mediapipe>=0.10.0
-numpy>=1.24.0
-opencv-python>=4.8.0
+# faster-whisper 1.2.x calls av.open(metadata_errors=...), which PyAV 17+ rejects.
+av>=14,<17
+# mediapipe 1.x removed the legacy mp.solutions API used by detect_content.py
+# and compute_reframe.py.
+mediapipe>=0.10.14,<0.11
+# mediapipe 0.10.x needs numpy 1.x, and opencv-python 5.x needs numpy 2.x,
+# so pin opencv to the 4.x line.
+numpy>=1.26,<2
+opencv-python>=4.8,<4.12

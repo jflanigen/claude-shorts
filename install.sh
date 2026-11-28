@@ -34,6 +34,13 @@ done
 rsync -a --exclude='node_modules' --exclude='.remotion' \
     "$SCRIPT_DIR/remotion/" "$SKILL_DIR/remotion/"
 
+# The skill runs from $SKILL_DIR, so Remotion's dependencies must be installed there
+# (preflight checks $SKILL_DIR/remotion/node_modules).
+if [ ! -d "$SKILL_DIR/remotion/node_modules" ]; then
+    echo "Installing Remotion dependencies into $SKILL_DIR/remotion ..."
+    (cd "$SKILL_DIR/remotion" && npm install --silent 2>&1 | tail -1)
+fi
+
 echo ""
 echo "Installed to: $SKILL_DIR"
 echo ""
@@ -43,5 +50,5 @@ find "$SKILL_DIR" -type f | sort | while read -r f; do
 done
 echo ""
 echo "Next steps:"
-echo "  1. Run 'bash setup.sh' to install dependencies (if not done)"
+echo "  1. Run 'bash setup.sh' to install Python deps + the render browser (if not done)"
 echo "  2. Use /shorts in Claude Code to start the interactive pipeline"

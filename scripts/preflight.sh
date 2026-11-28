@@ -80,7 +80,7 @@ fi
 # Check Remotion node_modules
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [ ! -d "$SCRIPT_DIR/remotion/node_modules" ]; then
-    ERRORS+=("Remotion dependencies not installed — run: bash setup.sh")
+    ERRORS+=("Remotion dependencies not installed in $SCRIPT_DIR/remotion — run: (cd \"$SCRIPT_DIR/remotion\" && npm install), or re-run: bash install.sh")
 fi
 
 # Get video info

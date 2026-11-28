@@ -22,6 +22,9 @@ import os
 import subprocess
 import sys
 
+# Hard cap on clip length (Shorts/Reels/TikTok all allow up to 90s).
+MAX_CLIP_SECONDS = 90.0
+
 
 def load_word_timeline(transcript_path):
     """Load word-level timestamps from transcript.
@@ -205,11 +208,11 @@ def snap_segment(words, silences, seg, video_duration):
     new_start = max(0.0, new_start)
     new_end = min(video_duration, new_end)
 
-    # Ensure minimum duration (5s) and maximum (60s)
+    # Ensure minimum duration (5s) and maximum (MAX_CLIP_SECONDS)
     if new_end - new_start < 5.0:
         new_end = min(new_start + 5.0, video_duration)
-    if new_end - new_start > 60.0:
-        new_end = new_start + 60.0
+    if new_end - new_start > MAX_CLIP_SECONDS:
+        new_end = new_start + MAX_CLIP_SECONDS
 
     return round(new_start, 3), round(new_end, 3)
 

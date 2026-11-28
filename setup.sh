@@ -16,25 +16,9 @@ if [ -d "$HOME/.video-skill" ]; then
     VENV="$HOME/.video-skill"
     echo "[Python] Found shared venv at ~/.video-skill"
 
-    # Check if faster-whisper is already installed
-    if "$VENV/bin/python3" -c "import faster_whisper" 2>/dev/null; then
-        echo "[Python] faster-whisper already installed — skipping Python setup"
-    else
-        echo "[Python] Installing faster-whisper into shared venv..."
-        "$VENV/bin/pip" install --quiet faster-whisper
-    fi
-
-    # Check mediapipe
-    if ! "$VENV/bin/python3" -c "import mediapipe" 2>/dev/null; then
-        echo "[Python] Installing mediapipe..."
-        "$VENV/bin/pip" install --quiet mediapipe
-    fi
-
-    # Check opencv
-    if ! "$VENV/bin/python3" -c "import cv2" 2>/dev/null; then
-        echo "[Python] Installing opencv-python..."
-        "$VENV/bin/pip" install --quiet opencv-python
-    fi
+    # Install pinned, mutually compatible versions (see requirements.txt for why)
+    echo "[Python] Installing pinned dependencies into shared venv..."
+    "$VENV/bin/pip" install --quiet -r "$SCRIPT_DIR/requirements.txt"
 else
     VENV="$HOME/.shorts-skill"
     if [ -d "$VENV" ]; then
@@ -58,8 +42,19 @@ else
             --index-url https://download.pytorch.org/whl/cpu
     fi
 
-    echo "[Python] Installing faster-whisper, mediapipe, numpy, opencv-python..."
-    "$VENV/bin/pip" install --quiet faster-whisper mediapipe numpy opencv-python
+    echo "[Python] Installing pinned dependencies from requirements.txt..."
+    "$VENV/bin/pip" install --quiet -r "$SCRIPT_DIR/requirements.txt"
+fi
+
+# Sanity-check the imports the pipeline relies on
+if ! "$VENV/bin/python3" -c "
+import faster_whisper, cv2, numpy
+import mediapipe as mp
+mp.solutions.face_detection
+" 2>/dev/null; then
+    echo "[Python] ERROR: dependency check failed (faster_whisper / cv2 / mediapipe.solutions)."
+    echo "         Try: $VENV/bin/pip install --force-reinstall -r $SCRIPT_DIR/requirements.txt"
+    exit 1
 fi
 
 echo "[Python] Venv ready: $VENV"
@@ -85,6 +80,12 @@ fi
 
 npm install --silent 2>&1 | tail -1 || npm install
 
+# Pre-fetch the headless browser Remotion renders with. Done here (with a
+# timeout and a manual-unzip fallback) because Remotion's own first-render
+# download can silently hang while extracting.
+bash "$SCRIPT_DIR/scripts/ensure_browser.sh" || \
+    echo "[Node] WARNING: browser setup failed — renders will retry on first use"
+
 echo "[Node] Remotion ready"
 echo ""
 
@@ -102,7 +103,11 @@ fi
 
 if [ ${#MISSING[@]} -gt 0 ]; then
     echo "[System] Missing packages: ${MISSING[*]}"
-    echo "[System] Install with: sudo apt install ${MISSING[*]}"
+    if [[ "$(uname)" == "Darwin" ]]; then
+        echo "[System] Install with: brew install ${MISSING[*]}"
+    else
+        echo "[System] Install with: sudo apt install ${MISSING[*]}"
+    fi
 else
     echo "[System] All system dependencies present (ffmpeg, jq)"
 fi

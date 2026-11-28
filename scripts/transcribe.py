@@ -55,17 +55,22 @@ def extract_audio(video_path, audio_path):
         sys.exit(1)
 
 
+def resolve_device(device="auto"):
+    """Resolve 'auto' to 'cuda' or 'cpu'."""
+    if device != "auto":
+        return device
+    try:
+        import torch
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    except ImportError:
+        return "cpu"
+
+
 def transcribe(audio_path, model_size="large-v3", device="auto", compute_type="auto"):
     """Run faster-whisper transcription with word-level timestamps."""
     from faster_whisper import WhisperModel
 
-    # Auto-detect device
-    if device == "auto":
-        try:
-            import torch
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        except ImportError:
-            device = "cpu"
+    device = resolve_device(device)
 
     # Auto-detect compute type
     if compute_type == "auto":
@@ -120,8 +125,8 @@ def main():
     parser = argparse.ArgumentParser(description="Transcribe video with faster-whisper")
     parser.add_argument("input", help="Input video or audio file")
     parser.add_argument("--output", required=True, help="Output JSON file path")
-    parser.add_argument("--model", default="large-v3",
-                        help="Whisper model size (default: large-v3)")
+    parser.add_argument("--model", default=None,
+                        help="Whisper model size (default: large-v3 on CUDA, small on CPU)")
     parser.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"],
                         help="Compute device (default: auto)")
     parser.add_argument("--compute-type", default="auto",
@@ -135,6 +140,10 @@ def main():
         sys.exit(1)
 
     start_time = time.time()
+
+    # large-v3 is impractically slow on CPU; default to small there.
+    if args.model is None:
+        args.model = "large-v3" if resolve_device(args.device) == "cuda" else "small"
 
     # Extract audio if input is video
     audio_path = args.input

@@ -92,7 +92,7 @@ final_score = (hook * 0.30) + (coherence * 0.25) + (emotion * 0.20) + (value * 0
 ## Candidate Selection Guidelines
 
 1. **Target 8-12 candidates** from a typical 30-60 minute video
-2. **Duration sweet spot**: 15-55 seconds (peak engagement at 25-40s)
+2. **Duration**: 15-90 seconds (hard cap 90s). Peak engagement is usually 25-60s; don't pad to reach a length
 3. **Minimum score threshold**: 60 (below this, skip the segment)
 4. **Diversity**: Don't select 5 segments about the same subtopic
 5. **Spacing**: Prefer segments at least 2 minutes apart in source

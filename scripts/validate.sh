@@ -117,7 +117,7 @@ if [ $TOTAL -eq 0 ]; then
 fi
 
 # Build JSON output
-RESULTS_JSON=$(printf '%s\n' "${RESULTS[@]}" | paste -sd ',' | sed 's/^/[/' | sed 's/$/]/')
+RESULTS_JSON=$(printf '%s\n' "${RESULTS[@]}" | paste -s -d ',' - | sed 's/^/[/' | sed 's/$/]/')
 ALL_PASS="false"
 [ $FAILED -eq 0 ] && ALL_PASS="true"
 

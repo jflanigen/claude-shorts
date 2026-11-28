@@ -5,6 +5,10 @@ Supports three reframing strategies based on content type:
 - talking-head: Face-tracked center crop (follows the speaker's face)
 - screen: Cursor-tracked pan with moderate zoom (follows mouse cursor)
 - podcast: Center crop or dominant-speaker tracking
+- passthrough: No reframing — the source frame is used as-is (identity crop).
+  Also applied automatically to any clip that is already 9:16 (e.g. a 1080x1920
+  recording), because cropping it would only cut content off. Use
+  --force-reframe to override that.
 
 Usage:
     python3 compute_reframe.py --clips-dir /tmp/claude-shorts/clips/ \
@@ -327,8 +331,11 @@ def main():
     parser = argparse.ArgumentParser(description="Compute reframe coordinates")
     parser.add_argument("--clips-dir", required=True, help="Directory with clip files")
     parser.add_argument("--content-type", required=True,
-                        choices=["talking-head", "screen", "podcast"],
-                        help="Content type for reframing strategy")
+                        choices=["talking-head", "screen", "podcast", "passthrough"],
+                        help="Content type for reframing strategy "
+                             "('passthrough' keeps the source frame unchanged)")
+    parser.add_argument("--force-reframe", action="store_true",
+                        help="Reframe even if the source is already 9:16")
     parser.add_argument("--output", required=True, help="Output JSON file")
     parser.add_argument("--zoom", type=float, default=0.55,
                         help="Screen zoom level: fraction of source width to show (default: 0.55)")
@@ -354,7 +361,13 @@ def main():
         clip_name = os.path.basename(clip_path)
         src_w, src_h, fps, duration = get_video_info(clip_path)
 
-        if args.content_type == "talking-head":
+        already_vertical = abs(src_w / src_h - 9 / 16) < 0.01
+        if args.content_type == "passthrough" or (already_vertical and not args.force_reframe):
+            face_positions = []
+            crop = {"x": 0, "y": 0, "w": src_w, "h": src_h}
+            strategy = "passthrough"
+            crop_keyframes = []
+        elif args.content_type == "talking-head":
             face_positions = compute_face_track(clip_path, src_w, src_h)
             crop = compute_crop_face_track(src_w, src_h, face_positions)
             strategy = "face-track"
