@@ -1,7 +1,10 @@
 import { useCurrentFrame, useVideoConfig, spring } from "remotion";
 import { useCaptionPages } from "../hooks/useCaptionPages";
-import { BOUNCE_THEME } from "../styles/theme";
+import { BOUNCE_THEME, CAPTION_BOTTOM_PX } from "../styles/theme";
 import type { Caption } from "../types";
+
+/** Gaps shorter than this between words keep the previous word highlighted. */
+const WORD_GAP_BRIDGE_MS = 150;
 
 interface BounceCaptionsProps {
   captions: Caption[];
@@ -51,33 +54,51 @@ export const BounceCaptions: React.FC<BounceCaptionsProps> = ({
     <div
       style={{
         position: "absolute",
-        bottom: 350,
+        bottom: CAPTION_BOTTOM_PX,
         left: 40,
         right: 40,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
+        flexWrap: "wrap",
+        columnGap: 22,
         transform: `scale(${scale})`,
       }}
     >
-      <span
-        style={{
-          fontFamily: "'Bangers', cursive",
-          fontSize: 84,
-          color,
-          textShadow: `
-            4px 4px 0 ${BOUNCE_THEME.shadowColor},
-            -4px -4px 0 ${BOUNCE_THEME.shadowColor},
-            4px -4px 0 ${BOUNCE_THEME.shadowColor},
-            -4px 4px 0 ${BOUNCE_THEME.shadowColor}
-          `,
-          textAlign: "center",
-          lineHeight: 1.0,
-          textTransform: "uppercase",
-        }}
-      >
-        {currentPage.text.trim().toUpperCase()}
-      </span>
+      {currentPage.tokens.map((token, i) => {
+        // The word being spoken takes the page's bounce color; words just said or
+        // about to be said stay white. A tiny gap between consecutive words stays
+        // colored on the earlier word so the highlight doesn't flicker.
+        const next = currentPage.tokens[i + 1];
+        const activeUntil =
+          next && next.fromMs - token.toMs < WORD_GAP_BRIDGE_MS
+            ? next.fromMs
+            : token.toMs;
+        const isActive =
+          currentTimeMs >= token.fromMs && currentTimeMs < activeUntil;
+
+        return (
+          <span
+            key={`${currentPage.startMs}-${i}`}
+            style={{
+              fontFamily: "'Bangers', cursive",
+              fontSize: 84,
+              color: isActive ? color : BOUNCE_THEME.textColor,
+              textShadow: `
+                4px 4px 0 ${BOUNCE_THEME.shadowColor},
+                -4px -4px 0 ${BOUNCE_THEME.shadowColor},
+                4px -4px 0 ${BOUNCE_THEME.shadowColor},
+                -4px 4px 0 ${BOUNCE_THEME.shadowColor}
+              `,
+              textAlign: "center",
+              lineHeight: 1.0,
+              textTransform: "uppercase",
+            }}
+          >
+            {token.text.trim().toUpperCase()}
+          </span>
+        );
+      })}
     </div>
   );
 };

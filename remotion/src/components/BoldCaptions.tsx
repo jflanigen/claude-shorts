@@ -1,6 +1,6 @@
 import { useCurrentFrame, useVideoConfig, spring } from "remotion";
 import { useCaptionPages } from "../hooks/useCaptionPages";
-import { BOLD_THEME } from "../styles/theme";
+import { BOLD_THEME, CAPTION_BOTTOM_PX } from "../styles/theme";
 import type { Caption } from "../types";
 
 interface BoldCaptionsProps {
@@ -47,7 +47,7 @@ export const BoldCaptions: React.FC<BoldCaptionsProps> = ({
     <div
       style={{
         position: "absolute",
-        bottom: 350,
+        bottom: CAPTION_BOTTOM_PX,
         left: 40,
         right: 40,
         display: "flex",

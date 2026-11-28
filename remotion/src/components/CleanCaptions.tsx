@@ -1,6 +1,6 @@
 import { useCurrentFrame, useVideoConfig, interpolate } from "remotion";
 import { useCaptionPages } from "../hooks/useCaptionPages";
-import { CLEAN_THEME } from "../styles/theme";
+import { CLEAN_THEME, CAPTION_BOTTOM_PX } from "../styles/theme";
 import type { Caption } from "../types";
 
 interface CleanCaptionsProps {
@@ -42,7 +42,7 @@ export const CleanCaptions: React.FC<CleanCaptionsProps> = ({ captions }) => {
     <div
       style={{
         position: "absolute",
-        bottom: 350,
+        bottom: CAPTION_BOTTOM_PX,
         left: 60,
         right: 60,
         display: "flex",

@@ -118,9 +118,12 @@ Show a table:
 ```
 | # | Time          | Dur | Score | Why |
 ```
-Then use AskUserQuestion for: which segments (all / numbers / re-analyze), caption style
-(`bounce`, `bold`, `clean`), and platform (`youtube`, `tiktok`, `instagram`, `all`). Only
-ask about overlays (hook text / progress bar) if the user previously showed interest.
+Then use AskUserQuestion for: which segments (all / numbers / re-analyze) and caption
+style (`bounce`, `bold`, `clean`). **Do not ask about platform**: always export with
+`--platform instagram` (Reels settings, 4.5 Mbps). The user posts to TikTok and Reels
+only, and the same `short_NN_ig.mp4` file is used for both. Only export `youtube`,
+`tiktok` or `all` if the user explicitly asks. Only ask about overlays (hook text /
+progress bar) if the user previously showed interest.
 
 ### Step 5: APPROVE
 Show exact timestamps, allow adjustments ("start 3 seconds earlier"), confirm. Enforce
@@ -185,7 +188,8 @@ bash "$SHORTS_ROOT/scripts/export.sh" --input-dir $SHORTS_TMP/render/ \
 bash "$SHORTS_ROOT/scripts/validate.sh" --output-dir ./shorts/
 ```
 Final files land in `./shorts/` (relative to the directory you run from) as
-`short_NN_yt.mp4`, `short_NN_tt.mp4`, `short_NN_ig.mp4`.
+`short_NN_ig.mp4` by default (post it to both Reels and TikTok). Other platforms, if
+explicitly requested, produce `_yt` / `_tt` variants.
 
 - **YouTube Shorts**: H.264 High 4.2, 12 Mbps, AAC 192k
 - **TikTok**: H.264, CRF 18, slow preset, AAC 128k
@@ -214,7 +218,9 @@ Show a summary table (file, platform, duration, size). Validation checks playabl
 | **bounce** | Bangers | Bouncy scale, rotating bright colors |
 | **clean** | Inter Bold | Minimal fade-in, white + shadow |
 
-Note: captions sit in the lower part of the frame, which is over the face camera.
+Captions are positioned in the upper part of the face-cam area (between the top of the
+head and the wall), so the face stays visible. The position is one constant,
+`CAPTION_BOTTOM_PX` in `remotion/src/styles/theme.ts`, shared by all three styles.
 
 ## Configurable Parameters
 
@@ -225,7 +231,7 @@ Note: captions sit in the lower part of the frame, which is over the face camera
 | Silence detection | enabled | `--no-silence` |
 | Score threshold | 60 | SKILL.md instruction |
 | Temp directory | `/tmp/claude-shorts/` | `SHORTS_TMP` env var |
-| Export platform | ask the user | `--platform` |
+| Export platform | `instagram` (used for both Reels and TikTok) | `--platform` |
 | Browser binary | auto-detected under `.remotion/` | `REMOTION_BROWSER_EXECUTABLE` |
 
 ## Error Recovery
