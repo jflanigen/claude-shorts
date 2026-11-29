@@ -59,7 +59,7 @@ export const Root: React.FC = () => {
         fps={LF_FPS}
         durationInFrames={Math.round(TITLE_SECONDS * LF_FPS)}
         schema={TitleCardPropsSchema}
-        defaultProps={{ seriesType: "bullet" as const, gameIndex: 1, elo: 1564 }}
+        defaultProps={{ seriesType: "bullet" as const, episode: 1, gameIndex: 1, elo: 1564 }}
       />
       <Composition
         id="LongformOutro"
@@ -69,7 +69,7 @@ export const Root: React.FC = () => {
         fps={LF_FPS}
         durationInFrames={Math.round(OUTRO_SECONDS * LF_FPS)}
         schema={OutroPropsSchema}
-        defaultProps={{ elo: 1562, seriesType: "bullet" as const }}
+        defaultProps={{ elo: 1562, seriesType: "bullet" as const, episode: 1 }}
       />
     </>
   );

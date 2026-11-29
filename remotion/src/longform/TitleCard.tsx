@@ -8,6 +8,7 @@ ensureLongformFonts();
 
 export const TitleCardPropsSchema = z.object({
   seriesType: z.enum(["bullet", "blitz", "rapid"]),
+  episode: z.number().int().min(1),
   gameIndex: z.number().int().min(1),
   elo: z.number().nullable(),
 });
@@ -22,7 +23,7 @@ const h2: React.CSSProperties = {
   lineHeight: 1.2,
 };
 
-export const TitleCard: React.FC<TitleCardProps> = ({ seriesType, gameIndex, elo }) => {
+export const TitleCard: React.FC<TitleCardProps> = ({ seriesType, episode, gameIndex, elo }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const t = frame / fps;
@@ -50,7 +51,9 @@ export const TitleCard: React.FC<TitleCardProps> = ({ seriesType, gameIndex, elo
         }}
       >
         {/* letter-spacing adds trailing space after the last glyph; pad the left to re-center */}
-        <div style={{ ...h2, letterSpacing: "0.3em", paddingLeft: "0.3em" }}>{seriesType}</div>
+        <div style={{ ...h2, letterSpacing: "0.3em", paddingLeft: "0.3em" }}>
+          {seriesType} · EP {episode}
+        </div>
         <div
           style={{
             fontSize: 150,

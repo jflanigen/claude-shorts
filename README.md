@@ -120,7 +120,7 @@ INPUT 11-28_14_59.mp4 (1080x1920, 60 fps, OBS tracks: mix / mic / game)
   2. Claude reads review PNGs     → fills Elo, time control, result, aborted; you confirm
   3. scripts/longform_plan.py     → timeline.json (end rule, dead-air cuts, naming, chapters)
   4. remotion/render_longform.mjs → bg_game_N.png, title_N.mp4, outro.mp4
-  5. scripts/longform_compose.py  → ~/Documents/!content/!long/road-to-2k/<type>/MM-DD_<type>_NN.mp4 + .txt
+  5. scripts/longform_compose.py  → ~/Documents/!content/!long/road-to-2k/<type>/RT2K_<TYPE>_<N>.mp4 + .txt
 ```
 
 - **Game detection:** a game starts at the first 10 Hz sample with the starting position
@@ -133,13 +133,14 @@ INPUT 11-28_14_59.mp4 (1080x1920, 60 fps, OBS tracks: mix / mic / game)
 - **Dead air:** inside a game, any stretch > 10 s with no speech and no board movement is
   cut, keeping 1 s on each side.
 - **Layout:** game on the left (884x1031), the full face cam on the right (760x428) with
-  the Elo meter ("ROAD TO 2000", fill = (Elo − 1000) / 1000) above it and socials below,
+  the Elo meter ("ROAD TO 2000", fill = (Elo − 1000) / 1000, with the episode's type, e.g. BULLET, below the bar) above it and socials below,
   over a static "Synthwave Grid" neon background. A 3 s title card (`BULLET / ROAD TO 2000
   / GAME N / 1564 elo`) precedes each game; a 15 s outro leaves its right half empty for
   YouTube end screens.
 - **Series type** comes from the starting clock (< 3:00 bullet, < 10:00 blitz, else rapid;
-  majority wins if mixed). **Naming:** `MM-DD_<type>_NN.mp4`, NN continuing per day;
-  episode = number of MP4s already in that type folder + 1.
+  majority wins if mixed). **Naming:** `RT2K_<TYPE>_<N>.mp4` (e.g. `RT2K_BULLET_1.mp4`, no date);
+  N = episode = one past the highest `RT2K_<TYPE>_N.*` already in that type folder (per type;
+  legacy date-named files are ignored). Shown on the title cards and outro.
 - **Encoding:** 1080p60 H.264 High, 12 Mbps (16 max), AAC 384k, loudness −14 LUFS,
   `+faststart`. `--encoder videotoolbox` is available (falls back to x264 on failure).
 - The `.txt` next to the video holds the title suggestion, chapters (only with ≥ 3 games,
@@ -169,8 +170,8 @@ naming, meter, chapters, description) with the F1 golden values;
    /Users/jfl/Recordings/Chess/RoadTo2k/MIXED/11-28_14_59.mp4`.
 3. Expect a boundaries table showing 3 bullet games with starts ≈ 0:04, 2:28 and 4:03,
    Elo 1564 / 1554 / 1554, and results Loss / Draw / Win.
-4. Expect the output `~/Documents/!content/!long/road-to-2k/bullet/11-28_bullet_01.mp4`,
-   about 6:39 long, and `11-28_bullet_01.txt` with the chapters 0:00 / 2:26 / 4:03.
+4. Expect the output `~/Documents/!content/!long/road-to-2k/bullet/RT2K_BULLET_1.mp4`,
+   about 6:39 long, and `RT2K_BULLET_1.txt` with the chapters 0:00 / 2:26 / 4:03.
 5. Watch: each title card (3 s), then each game. Each game should end right before the
    result popup, except that game 2 should continue through "…All right, that's it." and
    game 3 through "That's the end of my three game set right there."

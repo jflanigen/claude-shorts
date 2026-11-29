@@ -77,6 +77,7 @@ TITLE_SECONDS = 3.0
 OUTRO_SECONDS = 15.0
 
 SERIES_TITLE = "Road to 2000"
+SERIES_SLUG = "RT2K"
 SOCIALS = [
     ("YouTube", "youtube.com/@bink425"),
     ("Instagram", "instagram.com/bink425"),
@@ -255,9 +256,13 @@ def series_type(types: Sequence[str]) -> tuple[str, bool]:
     return winner, len(counts) > 1
 
 
-def next_output_name(out_dir: str | Path, date_prefix: str, gtype: str) -> str:
-    """'<MM-DD>_<type>_NN' with NN one past the highest existing for that prefix/type."""
-    pat = re.compile(rf"^{re.escape(date_prefix)}_{re.escape(gtype)}_(\d+)")
+def episode_number(out_dir: str | Path, gtype: str) -> int:
+    """Next episode for a series type: one past the highest 'RT2K_<TYPE>_<N>' in out_dir.
+
+    Looks at any file with that stem (mp4/txt), so a leftover .txt still reserves the number.
+    Legacy date-named files (e.g. '11-28_bullet_01.mp4') are ignored.
+    """
+    pat = re.compile(rf"^{SERIES_SLUG}_{re.escape(gtype)}_(\d+)\.", re.IGNORECASE)
     highest = 0
     d = Path(out_dir)
     if d.is_dir():
@@ -265,12 +270,12 @@ def next_output_name(out_dir: str | Path, date_prefix: str, gtype: str) -> str:
             m = pat.match(p.name)
             if m:
                 highest = max(highest, int(m.group(1)))
-    return f"{date_prefix}_{gtype}_{highest + 1:02d}"
+    return highest + 1
 
 
-def episode_number(out_dir: str | Path) -> int:
-    d = Path(out_dir)
-    return (len(list(d.glob("*.mp4"))) if d.is_dir() else 0) + 1
+def output_stem(gtype: str, episode: int) -> str:
+    """'RT2K_BULLET_1' (no zero padding)."""
+    return f"{SERIES_SLUG}_{gtype.upper()}_{episode}"
 
 
 def meter_fill(elo: float | None) -> float:
@@ -403,6 +408,10 @@ def build_timeline(games_doc: dict, events: dict, long_root: str | Path) -> dict
     if mixed:
         warnings.append(f"mixed game types {types}; using majority type '{gtype}'")
 
+    type_dir = Path(long_root).expanduser() / gtype
+    episode = episode_number(type_dir, gtype)
+    stem = output_stem(gtype, episode)
+
     pieces: list[dict] = []
     results: dict[int, str] = {}
     cuts_report = []
@@ -420,17 +429,15 @@ def build_timeline(games_doc: dict, events: dict, long_root: str | Path) -> dict
         elo = g.get("elo_before")
         results[i] = g.get("result") or ""
         pieces.append({"kind": "title", "game_index": i, "elo": elo, "label": f"GAME {i}",
-                       "series_type": gtype, "duration": TITLE_SECONDS})
+                       "series_type": gtype, "episode": episode, "duration": TITLE_SECONDS})
         for a, b in kept:
             pieces.append({"kind": "game", "game_index": i, "src_start": a, "src_end": b,
                            "elo": elo})
     last = kept_games[-1]
     final_elo = last.get("elo_after") if last.get("elo_after") is not None else last.get("elo_before")
-    pieces.append({"kind": "outro", "elo": final_elo, "duration": OUTRO_SECONDS})
+    pieces.append({"kind": "outro", "elo": final_elo, "episode": episode,
+                   "series_type": gtype, "duration": OUTRO_SECONDS})
 
-    type_dir = Path(long_root).expanduser() / gtype
-    stem = next_output_name(type_dir, games_doc["date_prefix"], gtype)
-    episode = episode_number(type_dir)
     chaps = chapters(pieces, results)
     desc = description(gtype, episode, kept_games[0].get("elo_before"), final_elo, chaps)
     expected = round(sum(piece_duration(p) for p in pieces), 3)

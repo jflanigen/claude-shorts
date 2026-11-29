@@ -232,7 +232,13 @@ a 3 s title card before each game and a 15 s outro. No captions on the long-form
 ```bash
 LF="$SHORTS_TMP/longform"; mkdir -p "$LF"
 LONG_ROOT="${SHORTS_LONG:-/Users/jfl/Documents/!content/!long/road-to-2k}"
+# Pre-flight: read the output dir for the next episode number per type (JSON), and report it.
+python3 "$SHORTS_ROOT/scripts/longform_episode.py" --long-root "$LONG_ROOT"
 ```
+The episode number is shown on every title card and on the outro, and used in the file name.
+`longform_plan.py` (L3) recomputes it from the same directory and writes it to
+`timeline.json`; that value is the one rendered, so the pre-flight number is a heads-up
+(the type is only known after L2).
 
 ### L1: DETECT (~40 s per 6 min of source)
 ```bash
@@ -284,7 +290,9 @@ Each game runs from its start until 0.1 s before the result popup, or, if the us
 talking at the popup (or starts within 2 s), until they finish (max 30 s past the popup).
 Inside a game, stretches > 10 s with no speech and no board movement are cut (1 s kept on
 each side). Writes `$LF/timeline.json` with the output path
-`<LONG_ROOT>/<bullet|blitz|rapid>/MM-DD_<type>_NN.mp4`, the episode number, chapters and
+`<LONG_ROOT>/<bullet|blitz|rapid>/RT2K_<TYPE>_<N>.mp4` (e.g. `RT2K_BULLET_1.mp4`; N is the
+episode number: one past the highest existing `RT2K_<TYPE>_N.*` in that type folder, counted
+per type, no date in the name), the episode number, chapters and
 the description. Report its warnings (mixed game types, dropped games, missing Elo).
 
 ### L4: RENDER ASSETS (Remotion, ~1 min)

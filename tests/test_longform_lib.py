@@ -92,26 +92,24 @@ def test_series_tie_first_game():
 
 
 # ---------------------------------------------------------------- naming
-def test_next_output_name(tmp_path):
-    for n in ("11-28_bullet_01.mp4", "11-28_bullet_02.mp4"):
-        (tmp_path / n).touch()
-    assert L.next_output_name(tmp_path, "11-28", "bullet") == "11-28_bullet_03"
+def test_episode_number_per_type(tmp_path):
+    assert L.episode_number(tmp_path, "bullet") == 1
+    (tmp_path / "RT2K_BULLET_1.mp4").write_bytes(b"")
+    (tmp_path / "RT2K_BULLET_2.txt").write_bytes(b"")  # a leftover .txt still reserves it
+    (tmp_path / "RT2K_BLITZ_7.mp4").write_bytes(b"")
+    (tmp_path / "11-28_bullet_09.mp4").write_bytes(b"")  # legacy name ignored
+    assert L.episode_number(tmp_path, "bullet") == 3
+    assert L.episode_number(tmp_path, "blitz") == 8
+    assert L.episode_number(tmp_path, "rapid") == 1
 
 
-def test_next_output_name_other_day(tmp_path):
-    (tmp_path / "11-27_bullet_05.mp4").touch()
-    assert L.next_output_name(tmp_path, "11-28", "bullet") == "11-28_bullet_01"
+def test_episode_number_missing_dir(tmp_path):
+    assert L.episode_number(tmp_path / "nope", "rapid") == 1
 
 
-def test_next_output_name_missing_dir(tmp_path):
-    assert L.next_output_name(tmp_path / "nope", "11-28", "blitz") == "11-28_blitz_01"
-
-
-def test_episode_number(tmp_path):
-    assert L.episode_number(tmp_path) == 1
-    (tmp_path / "11-27_bullet_01.mp4").touch()
-    (tmp_path / "11-27_bullet_01.txt").touch()
-    assert L.episode_number(tmp_path) == 2
+def test_output_stem():
+    assert L.output_stem("bullet", 1) == "RT2K_BULLET_1"
+    assert L.output_stem("rapid", 12) == "RT2K_RAPID_12"
 
 
 def test_date_prefix():
@@ -139,8 +137,8 @@ def test_f1_timeline(tmp_path):
     assert tl["mixed_types"] is False
     assert tl["episode"] == 1
     assert tl["final_elo"] == 1562
-    assert tl["output_mp4"] == str(tmp_path / "bullet" / "11-28_bullet_01.mp4")
-    assert tl["output_txt"] == str(tmp_path / "bullet" / "11-28_bullet_01.txt")
+    assert tl["output_mp4"] == str(tmp_path / "bullet" / "RT2K_BULLET_1.mp4")
+    assert tl["output_txt"] == str(tmp_path / "bullet" / "RT2K_BULLET_1.txt")
     kinds = [p["kind"] for p in tl["pieces"]]
     assert kinds == ["title", "game", "title", "game", "title", "game", "outro"]
     games = [p for p in tl["pieces"] if p["kind"] == "game"]

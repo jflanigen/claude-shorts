@@ -29,7 +29,7 @@ def _plan(tmp_path, *extra):
 def test_plan_cli_f1(tmp_path):
     r, out = _plan(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert out["output_mp4"].endswith("long/bullet/11-28_bullet_01.mp4")
+    assert out["output_mp4"].endswith("long/bullet/RT2K_BULLET_1.mp4")
     assert out["expected_duration"] == pytest.approx(398.92, abs=0.01)
     assert out["chapters"] == ["0:00 Game 1 – Loss", "2:26 Game 2 – Draw", "4:03 Game 3 – Win"]
     tl = json.loads((tmp_path / "timeline.json").read_text())

@@ -93,7 +93,7 @@ async function main() {
     }
 
     for (const t of titles) {
-      const inputProps = { seriesType, gameIndex: t.game_index, elo: t.elo ?? null };
+      const inputProps = { seriesType, episode: timeline.episode, gameIndex: t.game_index, elo: t.elo ?? null };
       const output = path.join(outDir, `title_${t.game_index}.mp4`);
       const composition = await pick("LongformTitle", inputProps);
       await renderMedia({
@@ -105,7 +105,7 @@ async function main() {
     }
 
     if (outro) {
-      const inputProps = { elo: outro.elo ?? null, seriesType };
+      const inputProps = { elo: outro.elo ?? null, seriesType, episode: timeline.episode };
       const output = path.join(outDir, "outro.mp4");
       const composition = await pick("LongformOutro", inputProps);
       await renderMedia({
