@@ -49,7 +49,7 @@ export const Root: React.FC = () => {
         fps={LF_FPS}
         durationInFrames={1}
         schema={BackgroundPropsSchema}
-        defaultProps={{ elo: 1564 }}
+        defaultProps={{ elo: 1564, seriesType: "bullet" as const }}
       />
       <Composition
         id="LongformTitle"

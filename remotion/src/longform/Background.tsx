@@ -47,11 +47,12 @@ const Frame: React.FC<{ r: Rect; border: number; radius: number; color: string; 
 
 export const BackgroundPropsSchema = z.object({
   elo: z.number().nullable(),
+  seriesType: z.enum(["bullet", "blitz", "rapid"]),
 });
 export type BackgroundProps = z.infer<typeof BackgroundPropsSchema>;
 
 /** Static per-game background; ffmpeg overlays the game and cam video into the black windows. */
-export const Background: React.FC<BackgroundProps> = ({ elo }) => (
+export const Background: React.FC<BackgroundProps> = ({ elo, seriesType }) => (
   <AbsoluteFill>
     <GridBackdrop />
     <Frame
@@ -70,6 +71,7 @@ export const Background: React.FC<BackgroundProps> = ({ elo }) => (
     />
     <EloMeter
       elo={elo}
+      seriesType={seriesType}
       width={LAYOUT.meter.w}
       style={{ position: "absolute", left: LAYOUT.meter.x, top: LAYOUT.meter.y }}
     />

@@ -81,7 +81,7 @@ async function main() {
 
   try {
     for (const [gi, elo] of bgByGame) {
-      const inputProps = { elo };
+      const inputProps = { elo, seriesType };
       const output = path.join(outDir, `bg_game_${gi}.png`);
       const composition = await pick("LongformBackground", inputProps);
       await renderStill({
