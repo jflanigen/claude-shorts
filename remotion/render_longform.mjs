@@ -105,7 +105,7 @@ async function main() {
     }
 
     if (outro) {
-      const inputProps = { elo: outro.elo ?? null };
+      const inputProps = { elo: outro.elo ?? null, seriesType };
       const output = path.join(outDir, "outro.mp4");
       const composition = await pick("LongformOutro", inputProps);
       await renderMedia({

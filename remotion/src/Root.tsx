@@ -69,7 +69,7 @@ export const Root: React.FC = () => {
         fps={LF_FPS}
         durationInFrames={Math.round(OUTRO_SECONDS * LF_FPS)}
         schema={OutroPropsSchema}
-        defaultProps={{ elo: 1562 }}
+        defaultProps={{ elo: 1562, seriesType: "bullet" as const }}
       />
     </>
   );

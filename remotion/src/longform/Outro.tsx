@@ -10,11 +10,12 @@ ensureLongformFonts();
 
 export const OutroPropsSchema = z.object({
   elo: z.number().nullable(),
+  seriesType: z.enum(["bullet", "blitz", "rapid"]),
 });
 export type OutroProps = z.infer<typeof OutroPropsSchema>;
 
 /** 15 s outro. The right half (x 960–1880) stays empty for YouTube end-screen elements. */
-export const Outro: React.FC<OutroProps> = ({ elo }) => {
+export const Outro: React.FC<OutroProps> = ({ elo, seriesType }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const opacity = interpolate(frame / fps, [0, 0.5], [0, 1], {
@@ -54,7 +55,7 @@ export const Outro: React.FC<OutroProps> = ({ elo }) => {
         >
           {SERIES_TITLE}
         </div>
-        <EloMeter elo={elo} width={760} />
+        <EloMeter elo={elo} seriesType={seriesType} width={760} />
         <div style={{ fontFamily: FONT_DISPLAY, fontSize: 40, fontWeight: 500, color: C.neon1,
                       textShadow: `0 0 16px ${C.neon1}` }}>
           Thanks for watching

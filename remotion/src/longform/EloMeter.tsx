@@ -1,8 +1,6 @@
 import React from "react";
 import { C, FONT_DISPLAY, SERIES_TITLE, meterFill } from "./theme";
 
-const SERIES_TYPES = ["bullet", "blitz", "rapid"] as const;
-
 export const EloMeter: React.FC<{
   elo: number | null;
   seriesType: "bullet" | "blitz" | "rapid";
@@ -54,21 +52,14 @@ export const EloMeter: React.FC<{
         style={{
           marginTop: 14,
           fontFamily: FONT_DISPLAY,
-          fontSize: 24,
+          fontSize: 30,
           fontWeight: 500,
           letterSpacing: "0.12em",
           color: C.sub,
           textAlign: "left",
         }}
       >
-        {SERIES_TYPES.map((t, i) => (
-          <React.Fragment key={t}>
-            {i > 0 && <span style={{ margin: "0 0.6em" }}>|</span>}
-            <span style={t === seriesType ? { color: C.neon1, textShadow: `0 0 12px ${C.neon1}` } : undefined}>
-              {t.toUpperCase()}
-            </span>
-          </React.Fragment>
-        ))}
+        {seriesType.toUpperCase()}
       </div>
     </div>
   );
